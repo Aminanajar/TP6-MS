@@ -1,10 +1,8 @@
-
 package org.example.calculservice.rpc;
 
 import com.exemple.calcul.grpc.CalculGrpc;
 import com.exemple.calcul.grpc.CalculReponse;
 import com.exemple.calcul.grpc.CalculRequest;
-import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import org.example.calculservice.service.Calculatrice;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,77 +23,40 @@ public class CalculGrpcService extends CalculGrpc.CalculImplBase {
         this.env = env;
     }
 
-    // Vérifie la limite des opérandes
+    // Verifie la limite des operandes
     private void verifierLimite(int a, int b) {
-        int max = env.getProperty(
-                "calcul.max-operande",
-                Integer.class,
-                Integer.MAX_VALUE
-        );
-
+        int max = env.getProperty("calcul.max-operande", Integer.class, Integer.MAX_VALUE);
         if (Math.abs(a) > max || Math.abs(b) > max) {
-            throw new IllegalArgumentException(
-                    "operande hors limite (max " + max + ")"
-            );
+            throw new IllegalArgumentException("operande hors limite (max " + max + ")");
         }
     }
 
     @Override
-    public void calculer(
-            CalculRequest request,
-            StreamObserver<CalculReponse> responseObserver) {
-
+    public void calculer(CalculRequest request,
+                         StreamObserver<CalculReponse> responseObserver) {
         String op = request.getOperateur();
         int a = request.getA();
         int b = request.getB();
+        verifierLimite(a, b);
+        System.out.println("[calcul-service:" + port + "] gRPC " + op + " " + a + "," + b);
 
-        try {
-            verifierLimite(a, b);
+        double resultat = switch (op) {
+            case "somme" -> calculService.somme(a, b);
+            case "soustraction" -> calculService.soustraction(a, b);
+            case "produit" -> calculService.produit(a, b);
+            case "division" -> calculService.division(a, b);
+            default -> throw new IllegalArgumentException("Operateur inconnu : " + op);
+        };
 
-            System.out.println(
-                    "[calcul-service:" + port + "] gRPC "
-                            + op + " " + a + "," + b
-            );
-
-            double resultat = switch (op) {
-                case "somme" -> calculService.somme(a, b);
-                case "soustraction" -> calculService.soustraction(a, b);
-                case "produit" -> calculService.produit(a, b);
-                case "division" -> calculService.division(a, b);
-                default -> throw new IllegalArgumentException(
-                        "Operateur inconnu : " + op
-                );
-            };
-
-            CalculReponse reponse = CalculReponse.newBuilder()
-                    .setOperateur(op)
-                    .setA(a)
-                    .setB(b)
-                    .setResultat(resultat)
-                    .setPort(port)
-                    .build();
-
-            responseObserver.onNext(reponse);
-            responseObserver.onCompleted();
-
-        } catch (IllegalArgumentException | ArithmeticException e) {
-
-            responseObserver.onError(
-                    Status.INVALID_ARGUMENT
-                            .withDescription(e.getMessage())
-                            .asRuntimeException()
-            );
-
-        } catch (Exception e) {
-
-            responseObserver.onError(
-                    Status.INTERNAL
-                            .withDescription("Erreur interne du calcul")
-                            .withCause(e)
-                            .asRuntimeException()
-            );
-        }
+        CalculReponse reponse = CalculReponse.newBuilder()
+                .setOperateur(op).setA(a).setB(b)
+                .setResultat(resultat)
+                .setPort(port)
+                .build();
+        responseObserver.onNext(reponse);
+        responseObserver.onCompleted();
     }
+
     // Flux serveur : UNE requete, N reponses (table de multiplication de a, de 1 a b)
     @Override
     public void table(CalculRequest request, StreamObserver<CalculReponse> responseObserver) {

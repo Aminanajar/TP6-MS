@@ -10,9 +10,12 @@ public class OpenApiConfig {
 
     @Bean
     public OpenAPI openAPI() {
-        return new OpenAPI().addServersItem(
-                new Server()
+        return new OpenAPI()
+                .addServersItem(new Server()
                         .url("http://localhost:8888/historique-service")
-                        .description("Via la passerelle"));
+                        .description("Via la passerelle"))
+                .addServersItem(new Server()
+                        .url("http://localhost:8082")
+                        .description("Direct (historique-service)"));
     }
 }
