@@ -12,9 +12,17 @@ package calcul;
 // Le service de calcul : une methode unaire, equivalent gRPC de
 // GET /calcul/{operateur}?a=..&b=.. (TP3, TP4)
 service Calcul {
+  // 1. Unary : une requête, une réponse
   rpc Calculer (CalculRequest) returns (CalculReponse);
-  // Flux serveur : une requete, N reponses (table de multiplication de a, de 1 a b)
+
+  // 2. Server streaming : une requête, N réponses (table de multiplication)
   rpc Table (CalculRequest) returns (stream CalculReponse);
+
+  // 3. Client streaming : N requêtes, une réponse (somme de tous les champs a reçus)
+  rpc Somme (stream CalculRequest) returns (CalculReponse);
+
+  // 4. Bidirectionnel : N requêtes, N réponses, au fur et à mesure
+  rpc Echange (stream CalculRequest) returns (stream CalculReponse);
 }
 
 message CalculRequest {
